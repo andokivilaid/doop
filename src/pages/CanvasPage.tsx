@@ -866,7 +866,6 @@ export function CanvasPage({
     image: avatarUrl(session?.user.image),
     color: presences[me.clientId]?.color ?? 'var(--brand)',
   }
-  const paletteChord = firstChord(ACTIONS.find((a) => a.id === 'palette')?.keys)
 
   function openConnect() {
     posthog.capture('agent_connection_opened')
