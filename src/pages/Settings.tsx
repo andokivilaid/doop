@@ -10,12 +10,13 @@ import { PlanSettings } from '../components/PlanSettings'
 import { AppearanceSettings } from '../components/AppearanceSettings'
 import { GeneralSettings } from '../components/GeneralSettings'
 import { AgentKeys } from '../components/AgentKeys'
+import { ConnectedAgents } from '../components/ConnectedAgents'
 import { Webhooks } from '../components/Webhooks'
 import { FontLibrary } from '../components/FontLibrary'
 import { CustomAgents } from '../components/CustomAgents'
-import { AgentSkills } from '../components/AgentSkills'
+import { Skills } from '../components/Skills'
 import { AccountMenu } from '../components/DashShell'
-import { railLayout } from '../components/AppRail'
+import { RailFooter, railLayout } from '../components/AppRail'
 import {
   BellIcon,
   ChevronLeftIcon,
@@ -57,12 +58,8 @@ const panes: Record<Pane, { title: PlainMessageKey; blurb: PlainMessageKey }> = 
   appearance: { title: 'settings.appearanceTitle', blurb: 'settings.appearanceBlurb' },
 }
 
-/* fork: billing plans don't apply to this self-hosted instance, so the Plan
-   pane is hidden (flip to bring it back) */
-const SHOW_PLAN_PANE = false
-
 function isPane(value: string | null): value is Pane {
-  return value !== null && value in panes && (SHOW_PLAN_PANE || value !== 'plan')
+  return value !== null && value in panes
 }
 
 /** ?pane= deep-links a section — the connect modal sends people to ?pane=keys. */
@@ -134,16 +131,14 @@ export function Settings() {
           >
             {t('settings.accountTitle')}
           </DashNavItem>
-          {SHOW_PLAN_PANE && (
-            <DashNavItem
-              density="rail"
-              icon={<CreditCardIcon size="rail" />}
-              active={pane === 'plan'}
-              onClick={() => setPane('plan')}
-            >
-              {t('plans.settingsTitle')}
-            </DashNavItem>
-          )}
+          <DashNavItem
+            density="rail"
+            icon={<CreditCardIcon size="rail" />}
+            active={pane === 'plan'}
+            onClick={() => setPane('plan')}
+          >
+            {t('plans.settingsTitle')}
+          </DashNavItem>
           <DashNavItem
             density="rail"
             icon={<MoonIcon size="rail" />}
@@ -185,9 +180,7 @@ export function Settings() {
             {t('settings.fontsTitle')}
           </DashNavItem>
         </nav>
-        <div className="mt-auto flex items-center gap-2.5 px-1 pt-4">
-          <AccountMenu face side="top" align="start" />
-        </div>
+        <RailFooter />
       </DashSidebar>
 
       <DashMain className="[background:var(--paper)]">
@@ -230,11 +223,9 @@ export function Settings() {
               <TabsTrigger value="account">
                 <UserIcon size="rail" /> {t('settings.accountTab')}
               </TabsTrigger>
-              {SHOW_PLAN_PANE && (
-                <TabsTrigger value="plan">
-                  <CreditCardIcon size="rail" /> {t('plans.settingsTitle')}
-                </TabsTrigger>
-              )}
+              <TabsTrigger value="plan">
+                <CreditCardIcon size="rail" /> {t('plans.settingsTitle')}
+              </TabsTrigger>
               <TabsTrigger value="appearance">
                 <MoonIcon size="rail" /> {t('settings.appearanceTitle')}
               </TabsTrigger>
@@ -263,12 +254,15 @@ export function Settings() {
               <ImageModelCard />
               <ImageDescriptionsCard />
               <CustomAgents />
-              <AgentSkills />
+              <Skills />
             </>
           ) : pane === 'fonts' ? (
             <FontLibrary />
           ) : pane === 'keys' ? (
-            <AgentKeys />
+            <>
+              <AgentKeys />
+              <ConnectedAgents />
+            </>
           ) : pane === 'webhooks' ? (
             <Webhooks />
           ) : pane === 'account' ? (

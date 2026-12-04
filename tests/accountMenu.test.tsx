@@ -53,3 +53,16 @@ it('keeps external links hidden inside the desktop app too', async () => {
   expect(links.has('Get desktop app')).toBe(false)
   expect(links.has('Doop website')).toBe(false)
 })
+
+it('opens from anywhere on the named rail row, name included', async () => {
+  await act(async () => root.render(<AccountMenu named />))
+  const trigger = container.querySelector('button')!
+  expect(trigger.textContent).toContain('Alice Doe')
+  // the visible name names the button, so no aria-label may override it
+  expect(trigger.hasAttribute('aria-label')).toBe(false)
+  await act(async () => {
+    trigger.focus()
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  })
+  expect(document.querySelector('[role="menu"]')).not.toBeNull()
+})

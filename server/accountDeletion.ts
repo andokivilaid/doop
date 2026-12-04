@@ -3,7 +3,7 @@ import { db } from './db/index.ts'
 import { linearOAuthStates, liveActivities, liveActivityStarters, slackOAuthStates } from './db/schema.ts'
 import { forgetLibrary } from './componentLibrary.ts'
 import { dropPersonalAgents } from './customAgents.ts'
-import { dropPersonalSkills } from './agentSkills.ts'
+import { dropPersonalSkills } from './skills.ts'
 import { store } from './store.ts'
 import { removeMember as leaveWorkspace, workspaceIdsFor } from './workspaces.ts'
 

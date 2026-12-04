@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LibraryPublishPolicy, WorkspaceDetail, WorkspaceRole, WorkspaceSummary } from '../../shared/types'
+import type {
+  LibraryPublishPolicy,
+  LinkSharingPolicy,
+  WorkspaceDetail,
+  WorkspaceRole,
+  WorkspaceSummary,
+} from '../../shared/types'
 import { billedSeats, formatUsd, TEAM_SEAT_PRICE, type WorkspaceStatus } from '../../shared/billing'
 import { navigate } from '../App'
 import { api, errorMessage, paywalledWorkspace } from '../lib/api'
@@ -8,13 +14,7 @@ import { cancelLibraryResume, confirmLibraryResume } from '../lib/libraryResume'
 import { takeNameAfterCheckout } from '../lib/upgrade'
 import { posthog } from '../lib/posthog'
 import { cachedWorkspace, fetchWorkspace } from '../lib/workspaceCache'
-import {
-  AppRail,
-  railLayout,
-  SHOW_WORKSPACE_BILLING,
-  workspacePanesFor,
-  type WorkspacePane,
-} from '../components/AppRail'
+import { AppRail, railLayout, workspacePanesFor, type WorkspacePane } from '../components/AppRail'
 import { NameWorkspaceModal, UpgradeModal } from '../components/WorkspaceModals'
 import { SeatStepper } from '../components/SeatStepper'
 import { Avatar } from '../components/ui/avatar'
@@ -32,7 +32,7 @@ import { Toast } from '../components/ui/toast'
 import { ChevronRightIcon } from '../components/ui/icons'
 import { FontLibrary } from '../components/FontLibrary'
 import { CustomAgents } from '../components/CustomAgents'
-import { AgentSkills } from '../components/AgentSkills'
+import { Skills } from '../components/Skills'
 import { WorkspaceLibraries } from '../components/WorkspaceLibraries'
 import { DashContent, DashHeader, DashLayout, DashMain, DashSubtitle, DashTitle } from '../components/ui/dash'
 import { timeAgo } from '../lib/time'
@@ -43,7 +43,7 @@ type Pane = WorkspacePane
 const PANES: readonly string[] = ['members', 'fonts', 'agents', 'libraries', 'billing', 'general'] satisfies Pane[]
 
 function isPane(value: string | null): value is Pane {
-  return value !== null && PANES.includes(value) && (SHOW_WORKSPACE_BILLING || value !== 'billing')
+  return value !== null && PANES.includes(value)
 }
 
 const STATUS_LABEL = {
@@ -103,9 +103,7 @@ export function Workspace({ workspaceId }: { workspaceId: string }) {
       pane: isPane(pane) ? pane : undefined,
     }
   })
-  const [picked, setPicked] = useState<Pane>(
-    landing.checkout && SHOW_WORKSPACE_BILLING ? 'billing' : (landing.pane ?? 'members'),
-  )
+  const [picked, setPicked] = useState<Pane>(landing.checkout ? 'billing' : (landing.pane ?? 'members'))
 
   /* the pane rides in the URL, so a reload or a shared link lands on it */
   function setPane(next: Pane) {
@@ -277,7 +275,7 @@ export function Workspace({ workspaceId }: { workspaceId: string }) {
           ) : pane === 'agents' ? (
             <>
               <CustomAgents workspaceId={ws.id} />
-              <AgentSkills workspaceId={ws.id} />
+              <Skills workspaceId={ws.id} />
             </>
           ) : pane === 'libraries' ? (
             <WorkspaceLibraries workspaceId={ws.id} onToast={showToast} />
@@ -708,6 +706,7 @@ function GeneralPane({
   }
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmLinkSharingOff, setConfirmLinkSharingOff] = useState(false)
 
   async function rename() {
     const clean = name.trim()
@@ -733,6 +732,21 @@ function GeneralPane({
       onToast(t('workspace.libraryPublishSaved'))
     } catch (caught) {
       onToast(errorMessage(caught, t('workspace.libraryPublishFailed')))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function setLinkSharing(policy: LinkSharingPolicy) {
+    if (policy === ws.linkSharing || busy) return
+    setBusy(true)
+    try {
+      await api.setLinkSharing(ws.id, policy)
+      posthog.capture('workspace_link_sharing_changed', { policy })
+      onChange()
+      onToast(t('workspace.linkSharingSaved'))
+    } catch (caught) {
+      onToast(errorMessage(caught, t('workspace.linkSharingFailed')))
     } finally {
       setBusy(false)
     }
@@ -801,6 +815,32 @@ function GeneralPane({
             }
           />
         )}
+        {admin && (
+          <CardRow
+            label={t('workspace.linkSharing')}
+            control={
+              <Select
+                value={ws.linkSharing}
+                disabled={busy}
+                onValueChange={(value) =>
+                  value === 'off' ? setConfirmLinkSharingOff(true) : void setLinkSharing(value as LinkSharingPolicy)
+                }
+              >
+                <SelectTrigger className="w-full" aria-label={t('workspace.linkSharingAria')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="allowed">{t('workspace.linkSharingAllowed')}</SelectItem>
+                  <SelectItem value="off">{t('workspace.linkSharingOff')}</SelectItem>
+                </SelectContent>
+              </Select>
+            }
+          >
+            <span className="text-label text-ink-faint">
+              {ws.linkSharing === 'off' ? t('workspace.linkSharingOffHint') : t('workspace.linkSharingAllowedHint')}
+            </span>
+          </CardRow>
+        )}
       </SettingsCard>
       {isOwner && (
         <SettingsCard tone="flat" className="border-accent-ink/30">
@@ -818,6 +858,18 @@ function GeneralPane({
           </CardBody>
         </SettingsCard>
       )}
+      <ConfirmDialog
+        open={confirmLinkSharingOff}
+        onOpenChange={setConfirmLinkSharingOff}
+        title={t('workspace.linkSharingOffTitle')}
+        description={t('workspace.linkSharingOffDescription')}
+        confirmLabel={t('workspace.linkSharingOffConfirm')}
+        destructive
+        onConfirm={() => {
+          setConfirmLinkSharingOff(false)
+          void setLinkSharing('off')
+        }}
+      />
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}

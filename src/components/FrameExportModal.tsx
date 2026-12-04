@@ -5,6 +5,7 @@ import { downloadSingleCodeExport } from '../lib/codeExportClient'
 import {
   downloadElementExport,
   downloadFrameExport,
+  downloadFrameHtml,
   downloadFramesPdf,
   type ElementTarget,
   type FrameExportFormat,
@@ -58,6 +59,7 @@ export function FrameExportModal({
   }
 
   function downloadPdf() {
+    setExportSettings({ format: 'pdf' })
     trackExport('pdf', groupFrames.length, 'frame_menu')
     void downloadFramesPdf(frame.canvasId, readingOrder(groupFrames))
     onClose()
@@ -65,6 +67,14 @@ export function FrameExportModal({
 
   function downloadCode(format: CodeExportFormat) {
     downloadSingleCodeExport(frame, format, element ? 'element_menu' : 'frame_menu', element)
+    onClose()
+  }
+
+  /* a frame's source with no render behind it: no scale, and not a pick the
+     Inspector's image export could start from */
+  function downloadHtml() {
+    trackExport('html', 1, 'frame_menu')
+    downloadFrameHtml(frame)
     onClose()
   }
 
@@ -111,6 +121,15 @@ export function FrameExportModal({
             description={groupFrames.length > 1 ? t('panels.frameExportPdfGroupHint') : t('panels.frameExportPdfHint')}
             trailing={downloadMark}
             onClick={downloadPdf}
+          />
+        )}
+        {!element && (
+          <ChoiceRow
+            icon={<AppIcon brand="html" />}
+            title={t('panels.frameExportHtml')}
+            description={t('panels.frameExportHtmlHint')}
+            trailing={downloadMark}
+            onClick={downloadHtml}
           />
         )}
         <ChoiceRow

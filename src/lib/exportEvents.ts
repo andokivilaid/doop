@@ -1,11 +1,17 @@
 import { posthog } from './posthog'
 
-/** Where an export went. */
-export type ExportDestination = 'png' | 'jpg' | 'svg' | 'pdf' | 'html' | 'tsx' | 'brief' | 'github_pr'
-
 /** The control an export started from. */
 export type ExportSource =
-  'export_modal' | 'frame_menu' | 'inspector' | 'element_menu' | 'element_panel' | 'command_palette'
+  | 'export_modal'
+  | 'frame_menu'
+  | 'inspector'
+  | 'element_menu'
+  | 'element_panel'
+  | 'command_palette'
+  | 'shortcut'
+
+/** Where an export went. */
+export type ExportDestination = 'png' | 'jpg' | 'svg' | 'pdf' | 'html' | 'tsx' | 'brief' | 'github_pr'
 
 /** One export, whichever control started it, as `frames_exported`: where it
  *  went, how many frames, whether it was a whole frame or one element, and
