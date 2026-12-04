@@ -8,14 +8,8 @@
  * Pure and dependency-free so both the browser UI and the server (MCP tools +
  * GitHub PR sync) run the exact same exporter.
  */
-import {
-  THEME_ATTR,
-  TOKEN_BLOCK_ATTR,
-  tokensCss,
-  tokensTailwind,
-  tokensUsedBy,
-  type DesignToken,
-} from './designTokens.ts'
+import { DOOP_ATTR } from './doopAttrs.ts'
+import { tokensCss, tokensTailwind, tokensUsedBy, type DesignToken } from './designTokens.ts'
 
 export type CodeExportFormat = 'html' | 'tsx'
 
@@ -197,7 +191,7 @@ const PX_SPACING_SCALE: Record<string, string> = {
   '96px': '24',
 }
 
-const TOKEN_STYLE_RE = new RegExp(`<style\\b[^>]*\\b${TOKEN_BLOCK_ATTR}\\b[^>]*>[\\s\\S]*?</style>`, 'gi')
+const TOKEN_STYLE_RE = new RegExp(`<style\\b[^>]*\\b${DOOP_ATTR.tokens}\\b[^>]*>[\\s\\S]*?</style>`, 'gi')
 const DOOP_META_RE = /<meta\b[^>]*\bname=["']doop-github-screen["'][^>]*>\s*/gi
 const SNAPSHOT_CSP_RE = /<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*\bdefault-src\s+'none'[^>]*>\s*/gi
 
@@ -1072,8 +1066,8 @@ function unpackDocumentForReact(html: string): {
   const htmlAttrs = htmlTag ? parseTagAttrs(htmlTag[1] ?? '') : []
   const bodyAttrs = bodyOpen ? parseTagAttrs(bodyOpen[1] ?? '') : []
   const theme =
-    bodyAttrs.find((a) => a.name.toLowerCase() === THEME_ATTR)?.value ??
-    htmlAttrs.find((a) => a.name.toLowerCase() === THEME_ATTR)?.value ??
+    bodyAttrs.find((a) => a.name.toLowerCase() === DOOP_ATTR.theme)?.value ??
+    htmlAttrs.find((a) => a.name.toLowerCase() === DOOP_ATTR.theme)?.value ??
     null
   const bodyClass = bodyAttrs.find((a) => a.name.toLowerCase() === 'class')?.value?.trim() ?? ''
   const bodyStyle = bodyAttrs.find((a) => a.name.toLowerCase() === 'style')?.value?.trim() ?? ''
@@ -1089,7 +1083,7 @@ function unpackDocumentForReact(html: string): {
 
   const wrapperParts: string[] = []
   if (wrapperClasses.length) wrapperParts.push(`className=${JSON.stringify(wrapperClasses.join(' '))}`)
-  if (theme) wrapperParts.push(`${THEME_ATTR}=${JSON.stringify(theme)}`)
+  if (theme) wrapperParts.push(`${DOOP_ATTR.theme}=${JSON.stringify(theme)}`)
   if (wrapperStyle) wrapperParts.push(`style={${wrapperStyle}}`)
 
   return {
