@@ -176,10 +176,18 @@ export function App() {
       </>
     )
 
+  /* /c/<id>/proto: the prototype player, full page */
+  const prototypeOf = path.match(/^\/c\/([^/]+)\/proto\/?$/)?.[1]
+
+  /* signed out on a prototype link: the player, view only, on the same
+     terms as the canvas link below (server: guestCanvasRole); a private
+     canvas refuses the join and lands on the sign-in form. */
+  if (!session && prototypeOf && !signInRequired && !guestAuth)
+    return <PrototypePage canvasId={prototypeOf} key={prototypeOf} guest />
+
   /* signed out on a canvas link: the canvas itself, read-only, as long as
      the owner shared it by link (server: guestCanvasRole); a private one
-     refuses the join and lands on the sign-in form below. The prototype
-     player stays behind sign-in. */
+     refuses the join and lands on the sign-in form below. */
   if (!session && canvasId && !path.includes('/proto') && !signInRequired && !guestAuth)
     return (
       <ShellDragBar>
@@ -211,8 +219,6 @@ export function App() {
      session back and reloads. */
   if (path.startsWith('/admin') && (!me || returningToAdmin)) return <div className="auth-page" />
 
-  /* /c/<id>/proto: the prototype player, full page */
-  const prototypeOf = path.match(/^\/c\/([^/]+)\/proto\/?$/)?.[1]
   const screen = prototypeOf ? (
     <PrototypePage canvasId={prototypeOf} key={prototypeOf} />
   ) : canvasId ? (
